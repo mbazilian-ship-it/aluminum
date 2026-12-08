@@ -1,0 +1,230 @@
+# ALUMEN calibration data, calendar year 2025
+# ----------------------------------------------------------------------------
+# Units. Physical quantities are entered in their natural units (kt of dry
+# bauxite, kt of alumina, kt of primary aluminium) and converted inside the
+# model to kt of aluminium equivalent (kt Al-eq), so that every flow in the
+# three-stage network is measured in the metal it will become:
+#     alumina  (t) = 1.925 x Al-eq (t)
+#     bauxite  (t) = 1.925 x b_i x Al-eq (t), b_i = t bauxite per t alumina
+# Prices and costs are US$ per tonne of the physical product unless a key says
+# otherwise; the model works in US$ per t Al-eq.
+#
+# Every value carries a `src` tag that resolves to an entry in data/sources.md.
+# ASSUMPTION marks a modelling choice with no direct primary source.
+# DERIVED marks a value computed from sourced figures by a stated identity.
+# CALIBRATED marks a value set by src/alumen/data.py:calibrate().
+# ----------------------------------------------------------------------------
+
+meta:
+  calibration_year: 2025
+  alumina_per_al: 1.925        # t alumina per t primary aluminium; ASSUMPTION (industry norm 1.92-1.93)
+  lme_price: 2632              # LME cash, 2025 annual average, US$/t (WB-PINK-2026-10)
+  alumina_price: 386           # Platts FOB Australia, 2025 average of four quarterly means, US$/t (SPG-ALUMINA)
+  bauxite_price: 80            # Guinea bauxite CIF China, 2025 average, US$/dmt (SMM-BAUX, JBI-BAUX)
+  metal_anchor: China          # delivered metal price in China = LME in calibration
+  alumina_anchor: Australia    # origin alumina price at Australian refineries = FOB Australia
+  bauxite_anchor: China        # delivered bauxite value at Chinese refineries = CIF China (Guinea grade)
+  bauxite_anchor_mine: Guinea  # grade used to convert the CIF China price
+  observed_premia_2025:        # for validation only, US$/t over LME
+    USA: 1336                  # USGS ingot spot 180 c/lb less LME 2,632 (DERIVED from USGS-MCS26-AL, WB-PINK-2026-10)
+    USA_dec2025: 1991          # Platts Midwest Premium 90.30 c/lb on 15 December 2025 x 2,204.62 (SPG-MWP)
+    Europe: 280                # Rotterdam duty-paid, 2025: ranged about US$200-360; midpoint (SPG-ROTT, ALC-PREMIA)
+    Japan: 151                 # MJP quarterly settlements 2025, about 228, 182, 108, 86; mean (ALC-PREMIA)
+
+# ----------------------------------------------------------------------------
+# 1. BAUXITE MINES (kt dry bauxite, 2025)
+#    b      : t bauxite per t alumina for the region's ore
+#    loc    : port key for the distance table
+#    access : refinery regions the ore may reach (omitted = any)
+# ----------------------------------------------------------------------------
+mines:
+  Guinea:     {q: 182800, b: 2.45, loc: GN, src: [GUINEA-MINES-2025, USGS-MCS26-BX]}   # official exports; USGS 2025e mine output 150,000 (see sources.md)
+  Australia:  {q: 97000,  b: 2.90, loc: AUE, src: USGS-MCS26-BX}
+  China:      {q: 87000,  b: 2.90, loc: CN, access: [China], src: USGS-MCS26-BX}
+  Brazil:     {q: 33000,  b: 2.55, loc: BR, src: USGS-MCS26-BX}
+  India:      {q: 25000,  b: 2.90, loc: IN, access: [India], src: USGS-MCS26-BX}
+  Indonesia:  {q: 10000,  b: 2.60, loc: ID, src: USGS-MCS26-BX}
+  Jamaica:    {q: 6200,   b: 2.60, loc: JM, src: USGS-MCS26-BX}
+  Russia_Kaz: {q: 10500,  b: 3.00, loc: RU, access: [Russia_Kaz], src: USGS-MCS26-BX}       # Russia 5,700 + Kazakhstan 4,800
+  Saudi:      {q: 5700,   b: 2.90, loc: GF, access: [GCC], src: USGS-MCS26-BX}
+  Med:        {q: 4760,   b: 2.70, loc: TR, src: USGS-MCS26-BX}                             # Greece 960 + Turkey 3,800
+  Vietnam:    {q: 3800,   b: 2.70, loc: SG, src: USGS-MCS26-BX}
+  Other:      {q: 8000,   b: 2.70, loc: GN, src: USGS-MCS26-BX}                             # Ghana, Sierra Leone, Guyana, Malaysia, others
+
+mine_supply:
+  band: 0.15           # sloped band of +/-15% of volume around 2025 output
+  elasticity: 0.30     # short-run bauxite supply elasticity over the band; ASSUMPTION (Monte Carlo 0.1-0.8)
+  steps: 61
+  inframarginal_cost_share: 0.40
+
+# ----------------------------------------------------------------------------
+# 2. ALUMINA REFINERIES (kt alumina, 2025; USGS country totals grouped)
+#    energy_gj : thermal energy, GJ per t alumina; fuel: gas | coal | oil
+#    cash      : non-bauxite, non-fuel cash cost (caustic, labour, maintenance), US$/t alumina
+# ----------------------------------------------------------------------------
+refineries:
+  China:      {q: 93000, cap: 110000, loc: CN,  energy_gj: 9.0,  fuel: coal, src: [USGS-MCS26-BX, ASSUMPTION]}  # capacity ~110 Mt per trade press, ASSUMPTION
+  Australia:  {q: 17000, cap: 19000,  loc: AUW, energy_gj: 10.5, fuel: gas,  feed: [Australia],  src: [USGS-MCS26-BX, SPG-KWINANA]}  # Kwinana fully curtailed June 2024; permanent closure announced Sept 2025
+  Brazil:     {q: 11000, cap: 11800,  loc: BR,  energy_gj: 8.5,  fuel: gas,  feed: [Brazil, Other],  src: USGS-MCS26-BX}
+  India:      {q: 8200,  cap: 9000,   loc: IN,  energy_gj: 10.0, fuel: coal, feed: [India, Guinea], src: USGS-MCS26-BX}
+  GCC:        {q: 4200,  cap: 4600,   loc: GF,  energy_gj: 9.0,  fuel: gas,  feed: [Saudi, Guinea, Brazil, Other],  src: [USGS-MCS26-BX, ARGUS-EGA-REF]}  # UAE 2,300 + Saudi 1,900
+  Russia_Kaz: {q: 4400,  cap: 4800,   loc: RU,  energy_gj: 12.0, fuel: gas,  feed: [Russia_Kaz, Guinea, Med],  src: USGS-MCS26-BX}
+  Europe:     {q: 4440,  cap: 5000,   loc: EU,  energy_gj: 10.0, fuel: gas,  feed: [Guinea, Brazil, Med, Other, Jamaica],  src: USGS-MCS26-BX}  # Ireland, Spain, Germany, Greece, Turkey, others
+  North_Am:   {q: 3710,  cap: 4300,   loc: JM,  energy_gj: 11.0, fuel: oil,  feed: [Jamaica, Guinea, Brazil],  src: USGS-MCS26-BX}  # US 710 + Canada 1,500 + Jamaica 1,500
+  Asia_Other: {q: 3000,  cap: 4000,   loc: ID,  energy_gj: 9.5,  fuel: coal, feed: [Indonesia, Vietnam, Australia, Guinea], src: USGS-MCS26-BX}  # Indonesia 1,500 + Vietnam 1,500
+  Africa:     {q: 360,   cap: 400,    loc: GN,  energy_gj: 11.0, fuel: oil,  feed: [Guinea],  src: USGS-MCS26-BX}  # Guinea
+refining:
+  tiers: 8
+  marginal_share: 0.04  # width of the swing slice centred on 2025 output, share of output
+  marginal_halfspan: 8  # cost half-span across the swing slice, US$/t alumina
+  spread: 60          # half-width of the cash-cost spread across operating tiers, US$/t alumina; ASSUMPTION
+  idle_gap: 40        # cost of the first idle tier above the calibrated margin, US$/t alumina; ASSUMPTION
+  idle_spread: 120    # span of idle-tier costs, US$/t alumina; ASSUMPTION
+
+# ----------------------------------------------------------------------------
+# 3. PRIMARY ALUMINIUM SMELTERS (kt Al, 2025)
+#    kwh     : AC power intensity, MWh per t Al
+#    power   : mean contracted power price, US$/MWh (2025)
+#    p_lo/hi : range of contract prices across the region's smelters, US$/MWh
+#    expo    : share of the region's capacity whose power price moves with the
+#              wholesale market within a year (0 = fully fixed or captive); the
+#              exposed share is the highest-cost part of the region's cost curve
+# ----------------------------------------------------------------------------
+smelters:
+  China:       {q: 45000, cap: 45000, loc: CN,  kwh: 13.5, power: 52, p_lo: 35, p_hi: 70, expo: 0.30, src: [USGS-MCS26-AL, ASSUMPTION]}
+  GCC:         {q: 6150,  cap: 6500,  loc: GF,  kwh: 14.6, power: 33, p_lo: 25, p_hi: 42, expo: 0.00, src: [IAI-2025, SPG-GULF-2026, ASSUMPTION]}
+  India:       {q: 4200,  cap: 4200,  loc: IN,  kwh: 14.5, power: 50, p_lo: 40, p_hi: 62, expo: 0.20, src: [USGS-MCS26-AL, ASSUMPTION]}
+  Russia:      {q: 3900,  cap: 4080,  loc: RU,  kwh: 14.8, power: 22, p_lo: 15, p_hi: 30, expo: 0.10, src: [USGS-MCS26-AL, ASSUMPTION]}
+  Canada:      {q: 3300,  cap: 3310,  loc: NA,  kwh: 14.0, power: 34, p_lo: 26.5, p_hi: 41, expo: 0.05, src: [USGS-MCS26-AL, AA-2025]}
+  Europe:      {q: 3100,  cap: 4300,  loc: EU,  kwh: 14.6, power: 62, p_lo: 35, p_hi: 95, expo: 0.35, src: [IAI-2025, USGS-MCS26-AL, ASSUMPTION]}  # EU + Norway + Iceland + Balkans
+  Asia_Other:  {q: 2700,  cap: 3300,  loc: SG,  kwh: 14.5, power: 45, p_lo: 30, p_hi: 60, expo: 0.15, src: [USGS-MCS26-AL, IAI-2025, ASSUMPTION]}  # Malaysia, Indonesia, Iran, Kazakhstan, Tajikistan, Turkey
+  Oceania:     {q: 1850,  cap: 2100,  loc: AUE, kwh: 14.4, power: 45, p_lo: 30, p_hi: 60, expo: 0.20, src: [IAI-2025, USGS-MCS26-AL, ASSUMPTION]}
+  Africa:      {q: 1650,  cap: 1900,  loc: ZA,  kwh: 14.6, power: 45, p_lo: 30, p_hi: 70, expo: 0.20, src: [IAI-2025, WB-CRU-2026, ASSUMPTION]}
+  South_Am:    {q: 1600,  cap: 2100,  loc: BR,  kwh: 14.6, power: 45, p_lo: 30, p_hi: 65, expo: 0.25, src: [IAI-2025, USGS-MCS26-AL, ASSUMPTION]}
+  USA:         {q: 660,   cap: 1310,  loc: NA,  kwh: 14.8, power: 48, p_lo: 40, p_hi: 73, expo: 0.40, src: [USGS-MCS26-AL, AA-2025]}
+smelting:
+  tiers: 40           # cost slices per region; 40 removes the step artefacts visible with 10 (v2)
+  marginal_share: 0.04  # width of the swing slice centred on 2025 output, share of output
+  marginal_halfspan: 60 # cost half-span across the swing slice, US$/t Al
+  other_cash: 650     # carbon anodes, labour, maintenance and other non-power cash cost, US$/t Al; ASSUMPTION (MC 500-800)
+  idle_gap: 250       # restart premium of the first idle tier over the operating margin, US$/t Al; ASSUMPTION
+  idle_spread: 700    # span of idle-tier costs above the first idle tier, US$/t Al; ASSUMPTION (AA-2025: restarts cost US$100-500 million)
+  restart_share: 0.25 # share of idle capacity that can restart within one year (short-run runs); ASSUMPTION
+  china_rent: 450     # margin of the marginal Chinese smelter over its cash cost at the 45 Mt cap, US$/t; ASSUMPTION (SMM profit reports)
+
+# ----------------------------------------------------------------------------
+# 4. DEMAND FOR PRIMARY ALUMINIUM (kt Al, 2025; production plus net imports of
+#    unwrought primary metal; RoW closes the world balance)
+# ----------------------------------------------------------------------------
+demand:
+  China:      {q: 46800, loc: CN, src: [USGS-MCS26-AL, ASSUMPTION]}   # output plus ~1.8 Mt net primary imports
+  North_Am:   {q: 5400,  loc: NA, src: [USGS-MCS26-AL, IAI-GULF-2026, ASSUMPTION]}
+  Europe:     {q: 7400,  loc: EU, src: ASSUMPTION}
+  Japan:      {q: 1700,  loc: JP, src: ASSUMPTION}
+  Asia_Other: {q: 4800,  loc: SG, src: ASSUMPTION}  # Korea, Taiwan, Southeast Asia
+  India:      {q: 2500,  loc: IN, src: ASSUMPTION}
+  MENA:       {q: 3000,  loc: TR, src: ASSUMPTION}  # GCC domestic use, Turkey, Egypt and others
+  Russia_CIS: {q: 1000,  loc: RU, src: ASSUMPTION}
+  RoW:        {q: 1500,  loc: BR, src: DERIVED}     # residual
+demand_elasticity: -0.20      # short-run; ASSUMPTION (Monte Carlo -0.10 to -0.40)
+demand_qmax_mult: 1.6
+
+# Trade links closed in 2025 by sanctions or export policy
+blocked_metal:
+  - [Russia, North_Am]     # US 200% tariff on Russian aluminium (2023) and sanctions
+  - [Russia, Europe]       # EU 16th sanctions package phases out Russian primary aluminium
+  - [Russia, Japan]        # ASSUMPTION: Japanese buyers avoid Russian metal
+  - [China, North_Am]      # China's unwrought primary exports are negligible (export duty); applied to all
+  - [China, Europe]
+  - [China, Japan]
+  - [China, Asia_Other]
+  - [China, India]
+  - [China, MENA]
+  - [China, Russia_CIS]
+  - [China, RoW]
+
+# Ad valorem import duties on primary aluminium, applied to the smelter-origin price.
+# `origins: all` means every origin except a smelter located in the destination.
+tariffs:
+  North_Am: {rate: 0.50, origins: all, src: [USGS-MCS26-AL, GT-232-2026]}   # Section 232, 50% from 4 June 2025
+  Europe:   {rate: 0.03, origins: [GCC, India, Asia_Other, Oceania], src: EU-TARIC}  # EU MFN duty on unwrought unalloyed aluminium (7601 10); FTA and EEA origins duty-free
+
+# ----------------------------------------------------------------------------
+# 5. FREIGHT
+# ----------------------------------------------------------------------------
+freight:
+  bauxite_fixed: 6.0          # US$/t bauxite (port and handling), ASSUMPTION
+  bauxite_per_nm: 0.0018      # US$/t/nm, Capesize/Panamax; Kamsar-Qingdao ~ US$25/t; ASSUMPTION
+  alumina_fixed: 10.0         # US$/t alumina, ASSUMPTION
+  alumina_per_nm: 0.0028      # US$/t/nm, Supramax/Panamax, ASSUMPTION
+  metal_fixed: 40.0           # US$/t Al, ASSUMPTION
+  metal_per_nm: 0.006         # US$/t/nm, breakbulk/container, ASSUMPTION
+  local_bauxite: 3.0          # same-region haul, US$/t
+  local_alumina: 6.0
+  local_metal: 30.0
+  overland_metal: {NA: 30.0}  # Canada-US rail/truck adder on top of local, US$/t
+  hormuz_surcharge:           # extra US$/t on flows into or out of GF when the strait is closed (scenario)
+    bauxite: 15.0
+    alumina: 60.0
+    metal: 150.0
+
+# Sea distances in nautical miles between port keys (ASSUMPTION: rounded from
+# standard port-distance tables; Suez routing for Asia-Europe, Cape routing for
+# West Africa-Asia)
+distances:
+  GN:  {AUE: 8800, AUW: 8000, CN: 10600, BR: 2400, IN: 7000, ID: 9500, JM: 3700, RU: 12500, GF: 7200, TR: 3600, SG: 8900, EU: 2900, NA: 3700, JP: 11400, ZA: 4700}
+  AUE: {AUW: 2400, CN: 3700, BR: 11000, IN: 5000, ID: 2800, JM: 9000, RU: 4300, GF: 6400, TR: 8000, SG: 3500, EU: 11000, NA: 10000, JP: 3900, ZA: 6000}
+  AUW: {CN: 3700, BR: 9000, IN: 3600, ID: 2200, JM: 11500, RU: 4800, GF: 4900, TR: 7000, SG: 2100, EU: 9400, NA: 12000, JP: 4200, ZA: 4600}
+  CN:  {BR: 11000, IN: 4200, ID: 2300, JM: 9500, RU: 1000, GF: 5800, TR: 7600, SG: 2500, EU: 10500, NA: 10500, JP: 1100, ZA: 7000}
+  BR:  {IN: 8300, ID: 10000, JM: 2400, RU: 12000, GF: 8600, TR: 5000, SG: 9500, EU: 4100, NA: 3000, JP: 12000, ZA: 4800}
+  IN:  {ID: 1900, JM: 9500, RU: 5000, GF: 1800, TR: 4200, SG: 1500, EU: 7000, NA: 9500, JP: 4400, ZA: 4800}
+  ID:  {JM: 11000, RU: 3200, GF: 4000, TR: 5800, SG: 400, EU: 8600, NA: 11500, JP: 3000, ZA: 5800}
+  JM:  {RU: 11000, GF: 8800, TR: 5400, SG: 11500, EU: 4500, NA: 1400, JP: 8500, ZA: 6800}
+  RU:  {GF: 5500, TR: 3600, SG: 2600, EU: 1400, NA: 7000, JP: 600, ZA: 8000}
+  GF:  {TR: 3600, SG: 3600, EU: 6300, NA: 8500, JP: 6500, ZA: 4400}
+  TR:  {SG: 6000, EU: 3300, NA: 5200, JP: 9000, ZA: 6500}
+  SG:  {EU: 8300, NA: 11000, JP: 2900, ZA: 5600}
+  EU:  {NA: 3500, JP: 11000, ZA: 6800}
+  NA:  {JP: 9700, ZA: 7000}
+  JP:  {ZA: 7600}
+
+# ----------------------------------------------------------------------------
+# 6. ENERGY-PRICE SCALES used to turn fuel and power shocks into cost shifts
+# ----------------------------------------------------------------------------
+energy:
+  mmbtu_per_gj: 0.9478
+  # thermal fuel cost pass-through for refineries: US$/GJ change per unit change in the
+  # benchmark (gas: per US$/mmbtu TTF or regional hub; coal: per US$/t Newcastle at 25 GJ/t)
+  coal_gj_per_t: 25.0
+  # power price response of a gas-marginal market: US$/MWh per US$/mmbtu (heat rate 7 mmbtu/MWh)
+  gas_power_heat_rate: 7.0
+
+# ----------------------------------------------------------------------------
+# 7. LONG-RUN SITING MODULE (2035)
+# ----------------------------------------------------------------------------
+siting:
+  horizon_year: 2035
+  demand_growth: 0.02          # per year, 2025-2035 (MCK-2026 central case 2% CAGR)
+  wacc: 0.08
+  life_years: 30
+  # candidate greenfield smelter sites: capex US$/t capacity, long-run power US$/MWh,
+  # max new capacity kt, extra WACC points for country/operating risk
+  candidates:
+    USA:        {capex: 6000, power: 55, max: 3000, risk: 0.00, src: [AA-2025, CANARY-OK]}
+    Canada:     {capex: 6500, power: 45, max: 2000, risk: 0.00, src: [AA-2025, ASSUMPTION]}
+    GCC:        {capex: 4500, power: 35, max: 6000, risk: 0.00, src: ASSUMPTION}
+    India:      {capex: 4000, power: 52, max: 6000, risk: 0.01, src: ASSUMPTION}
+    Asia_Other: {capex: 4200, power: 48, max: 8000, risk: 0.02, src: [WB-CRU-2026, ASSUMPTION]}  # Indonesia, Malaysia
+    Europe:     {capex: 6500, power: 70, max: 2000, risk: 0.00, src: ASSUMPTION}  # Nordic and Iceland sites
+    Africa:     {capex: 5500, power: 42, max: 3000, risk: 0.04, src: [WB-CRU-2026, ASSUMPTION]}
+    South_Am:   {capex: 5500, power: 48, max: 2000, risk: 0.02, src: ASSUMPTION}
+    Oceania:    {capex: 6500, power: 70, max: 1000, risk: 0.00, src: ASSUMPTION}
+  block_capex_mult: [1.00, 1.15, 1.30]   # three equal blocks per region; ASSUMPTION
+  block_power_add: [0, 5, 10]            # US$/MWh added to the second and third blocks; ASSUMPTION
+  kwh_new: 13.5                          # MWh/t for a new smelter; ASSUMPTION
+  other_cash: 650
+  closures:                    # capacity expected to be lost by 2035 (kt), ASSUMPTION
+    Africa: 560                # Mozal on care and maintenance from March 2026 (S32-MOZAL)
+  china_cap: 45000
+  refinery_capex: 1500         # US$/t alumina capacity for new refineries anywhere; ASSUMPTION
+  refinery_max_new: 20000      # kt alumina per region
